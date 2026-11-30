@@ -87,7 +87,10 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border
 .c.vis{background:#7fdc8e}.c.part{background:#f2c25c}.c.hid{background:#6d7a7d}
 #visList li .c{margin-top:4px}
 .tag3{position:fixed;z-index:3;pointer-events:none;transform:translate(-50%,-100%);font:600 10.5px var(--display);padding:3px 8px;border-radius:999px;white-space:nowrap;opacity:0;color:#0d1418}
-.tag3.lbl{background:rgba(12,19,23,.8);color:#f4ead8;border:1px solid rgba(242,179,92,.6);font-weight:500}
+.tag3.lbl{background:rgba(12,19,23,.84);color:#f4ead8;border:1px solid rgba(242,179,92,.6);font-weight:500;pointer-events:auto;cursor:pointer;transform:translate(-50%,calc(-100% - var(--lift,30px))) scale(var(--s,1));transform-origin:50% calc(100% + var(--lift,30px))}
+.tag3.lbl::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--lift,30px);background:linear-gradient(rgba(242,179,92,.8),rgba(242,179,92,.15))}
+.tag3.lbl::before{content:"";position:absolute;left:calc(50% - 2.5px);top:calc(100% + var(--lift,30px) - 2.5px);width:5px;height:5px;border-radius:50%;background:#f2b35c}
+.tag3.lbl:hover{background:rgba(242,179,92,.95);color:#1b1206}
 .tag3.vis{background:#7fdc8e}.tag3.part{background:#f2c25c}.tag3.hid{background:rgba(60,70,74,.85);color:#c9d2d4}
 .timebar{pointer-events:auto;display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-bottom:8px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 10px 6px 12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(420px,calc(100vw - 32px));box-sizing:border-box;margin-left:auto}
 .timebar input{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(90deg,#1c2340 0%,#1c2340 20%,#f2a35c 26%,#9fd0ec 40%,#cfe6f2 50%,#9fd0ec 62%,#f2a35c 74%,#1c2340 80%,#1c2340 100%);outline:none}
@@ -145,7 +148,7 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border
 
 <div class="veil" id="intro">
   <div class="card">
-    <div class="eyebrow">Interactive project flyby · draft 0.10</div>
+    <div class="eyebrow">Interactive project flyby · draft 0.11</div>
     <h1>Anahata <em>Phase 2</em> in 3D</h1>
     <p>All five towers, the clubhouse and the grounds, built from the brochure floor plans and site plan and styled after the 1:100 sales model. Press <b>Walk</b> to stroll the grounds at eye level, and drag the time slider to see any hour of the day or night. Open <b>Balcony view</b> to pick any flat and see which amenities its balconies look onto and which are hidden. Switch on <b>Inferred parts</b> to see in orange what was estimated rather than read from a drawing. Cars come and go from the stilt parking, at walking pace inside the gate.</p>
     <div class="facts">
@@ -1024,8 +1027,28 @@ $('sT').onchange = e => { sel.t = e.target.value; fillSelects(); runVis(); };
 $('sL').onchange = e => { sel.l = +e.target.value; fillSelects(); runVis(); };
 $('sU').onchange = e => { sel.u = +e.target.value; runVis(); };
 let labelsOn = true, extraTags = [], lblTick = 0;
+function layoutLabels() {
+  const all = visOn ? amenTags.concat(labelsOn ? extraTags : []) : amenTags.concat(extraTags), live = [], W = innerWidth, H = innerHeight;
+  for (const t of all) {
+    const d = t.p.distanceTo(cam.pos);
+    if (d > (visOn && amenTags.includes(t) ? 330 : t.max) || (!visOn && hiddenBehind(t))) { t.el.style.opacity = 0; t.el.style.pointerEvents = 'none'; continue; }
+    v3.copy(t.p).project(camera); if (v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1) { t.el.style.opacity = 0; t.el.style.pointerEvents = 'none'; continue; }
+    live.push({ t, d, x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H });
+  }
+  live.sort((a, b) => a.d - b.d);
+  const placed = [];
+  live.forEach((L, i) => {
+    const t = L.t, s = THREE.MathUtils.clamp(1.12 - L.d / 500, 0.72, 1.08), lift = Math.round(THREE.MathUtils.clamp(46 - L.d / 9, 18, 46));
+    if (!t.w) { t.w = t.el.offsetWidth || 120; t.h = t.el.offsetHeight || 22; }
+    const w = t.w * s, h = t.h * s, r = [L.x - w / 2 - 3, L.y - lift - h - 3, L.x + w / 2 + 3, L.y - lift + 3];
+    const hit = placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    if (hit) { t.el.style.opacity = 0; t.el.style.pointerEvents = 'none'; return; }
+    placed.push(r);
+    const st = t.el.style; st.opacity = 1; st.pointerEvents = ''; st.left = L.x + 'px'; st.top = L.y + 'px'; st.zIndex = 400 - i; st.setProperty('--s', s.toFixed(3)); st.setProperty('--lift', lift + 'px');
+  });
+}
 // labels hide when a building stands between them and the camera (checked a few times a second, staggered)
-function hiddenBehind(t) { if (t.chk === undefined) t.chk = Math.floor(Math.random() * 6); if ((lblTick + t.chk) % 6 === 0) t.hid = blocked(cam.pos, t.p); return t.hid; }
+function hiddenBehind(t) { if (t.chk === undefined) t.chk = Math.floor(Math.random() * 6); if ((lblTick + t.chk) % 6 === 0) { if (!t.q) t.q = t.p.clone().setY(Math.max(3, t.p.y)); t.hid = blocked(cam.pos, t.q); } return t.hid; }
 function toggleLabels() {
   labelsOn = !labelsOn; $('bLbl').setAttribute('aria-pressed', labelsOn);
   if (!labelsOn) { extraTags.forEach(t => t.el.style.opacity = 0); if (!visOn) amenTags.forEach(t => t.el.style.opacity = 0); }
@@ -1609,12 +1632,31 @@ TOWERS.forEach((T, i) => buildTower(T, 100 + i));
 buildMine(); mineGlow.forEach(m => m.visible = false); buildSite(); buildParking(); buildLights(); buildPeople(); buildCars(); setupViews(); showSpd(); applyClock(clockMin, true); resize();
 aimAt(new THREE.Vector3(190, 120, 170), new THREE.Vector3(-40, 12, 0));
 nameTags = TOWERS.map(T => { const d = document.createElement('div'); d.className = 'tag2'; d.textContent = 'Tower ' + T.name; $('tags').appendChild(d); return { el: d, p: towerInfo[T.name].center }; });
-amenTags = AMEN.map(a => { const d = document.createElement('div'); d.className = 'tag3 lbl'; d.textContent = a.name; $('tags').appendChild(d);
-  let p = a.c.clone().setY(3.5); if (a.loop) { const q = loopCurve.getPointAt(0.12), t = loopCurve.getTangentAt(0.12); p = new THREE.Vector3(q.x - t.z * 2.4, 1.6, q.z + t.x * 2.4); }
-  return { el: d, p }; });
+// labels: anchored on the feature (gold dot), floating above it on a stem; nearer labels draw on top and hide farther ones they would cover; tap one to fly to a view of it from about 30 ft up
+function makeLabel(name, p, size, max) {
+  const d = document.createElement('div'); d.className = 'tag3 lbl'; d.textContent = name; $('tags').appendChild(d);
+  const t = { el: d, p, size, max, name };
+  d.addEventListener('pointerdown', e => e.stopPropagation());
+  d.addEventListener('click', e => { e.stopPropagation(); flyToFeature(t); });
+  return t;
+}
+function flyToFeature(t) {
+  const c = new THREE.Vector3(t.p.x, 0, t.p.z), dir = new THREE.Vector3(cam.pos.x - c.x, 0, cam.pos.z - c.z); if (dir.lengthSq() < 1) dir.set(1, 0, 1); dir.normalize();
+  const D = THREE.MathUtils.clamp(t.size * 1.1, 14, 48), p = c.clone().addScaledVector(dir, D).setY(9.1);   // 9.1 m = 30 ft above the ground
+  for (let k = 0; k < 12 && colliders.some(q => p.x > q[0] - 1 && p.x < q[3] + 1 && p.z > q[2] - 1 && p.z < q[5] + 1 && p.y > q[1] - 1 && p.y < q[4] + 1); k++) { dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.5); p.copy(c).addScaledVector(dir, D).setY(9.1); }
+  if (walking) setWalk(false);
+  goTo({ name: t.name, p, t: c.setY(Math.min(1, t.p.y)) });
+}
+amenTags = AMEN.map(a => {
+  let p, size = 10;
+  if (a.loop) { const q = loopCurve.getPointAt(0.12), t = loopCurve.getTangentAt(0.12); p = new THREE.Vector3(q.x - t.z * 2.4, 0.4, q.z + t.x * 2.4); }
+  else { p = a.c.clone().setY(a.y ? a.y : 0.4); size = Math.max(a.r[2] - a.r[0], a.r[3] - a.r[1]); }
+  return makeLabel(a.name, p, size, 420);
+});
 { const X = [['Clubhouse', -64, 15.5, -20, 700], ['Entrance gate + security', 97.2, 8.8, -42, 700], ['Fire-tender lane', 73, 1.4, -14, 320], ['Drive crossing over the track', 66, 1.4, 4.3, 220], ['Drop-off', 87.5, 1.4, -37, 220], ['Water feature', 84.7, 1.6, -46.6, 220]];
   const seen = new Set(); for (const B of PARK.bays) if (!seen.has(B.tower)) { seen.add(B.tower); X.push(['Stilt car parking', B.f.x + B.n.x * 1.5, 2.6, B.f.z + B.n.z * 1.5, 160]); }
-  extraTags = X.map(([n, x, y, z, max]) => { const d = document.createElement('div'); d.className = 'tag3 lbl'; d.textContent = n; $('tags').appendChild(d); return { el: d, p: new THREE.Vector3(x, y, z), max }; }); }
+  const SZ = { 'Clubhouse': 40, 'Entrance gate + security': 14, 'Fire-tender lane': 24, 'Drive crossing over the track': 8, 'Drop-off': 10, 'Water feature': 9, 'Stilt car parking': 16 };
+  extraTags = X.map(([n, x, y, z, max]) => makeLabel(n, new THREE.Vector3(x, Math.min(y, n === 'Clubhouse' || n.startsWith('Entrance') ? y : 0.4), z), SZ[n] || 12, max)); }
 $('go').disabled = false; $('go').textContent = 'Start the flyby';
 window.__ready = true;
 window.__jump = (i) => { if (walking) setWalk(false); const v = VIEWS[i]; aimAt(v.p, v.t); glide = null; stopTour(); };
@@ -1652,8 +1694,7 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   if (false) project(v3.copy(mineCenter).setY(mineCenter.y + FH / 2 + 0.6).clone(), pin); else pin.style.opacity = 0;
   lblTick++;
-  if (visOn || labelsOn) for (const t of amenTags) { if (t.p.distanceTo(cam.pos) < (visOn ? 330 : 420) && (visOn || !hiddenBehind(t))) project(t.p, t.el); else t.el.style.opacity = 0; }
-  if (labelsOn) for (const t of extraTags) { if (t.p.distanceTo(cam.pos) < t.max && !hiddenBehind(t)) project(t.p, t.el); else t.el.style.opacity = 0; }
+  if (visOn || labelsOn) layoutLabels();
   for (const t of nameTags) { if (cam.pos.y > 55) project(t.p, t.el); else t.el.style.opacity = 0; }
   const lv = walking ? 'on foot' : cam.pos.y < STILT ? 'stilt' : cam.pos.y > TOP ? 'above roof' : (Math.floor((cam.pos.y - STILT) / FH) || 'G');
   $('readout').innerHTML = `alt <b>${cam.pos.y.toFixed(1)} m</b> · level <b>${lv}</b><br>heading <b>${((THREE.MathUtils.radToDeg(cam.yaw) % 360 + 360) % 360).toFixed(0)}°</b> · ${mode === 'tour' ? '<b>flyby</b>' : glide ? 'gliding' : walking ? '<b>walking</b>' : 'free flight'}`;

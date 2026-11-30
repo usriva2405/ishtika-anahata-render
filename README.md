@@ -23,7 +23,7 @@ Open `index.html` in Chrome, Safari, Edge or Firefox on desktop or mobile. It ne
 - **Time of day and season**: the real sun path for Hoskote in IST, from dawn to night.
 - **Speed slider**: separate speeds for flying and walking.
 - **Balcony view**: pick any flat to see which amenities its balconies can see and which are blocked by buildings. You can also stand on a balcony and look around.
-- **Labels**: names every amenity, plus the clubhouse, the gate, the fire-tender lane and the stilt parking. Labels hide when a building is in the way. Toggle them with the Labels button or the L key.
+- **Labels**: names every amenity, plus the clubhouse, the gate, the fire-tender lane and the stilt parking. Each label floats above a gold dot on its spot. Nearer labels sit in front and hide farther ones they would cover, and labels also hide when a building is in the way. Tap or click a label to fly to a view of that feature from about 30 ft (9 m) up. Toggle labels with the Labels button or the L key.
 - **Inferred parts**: highlights in orange everything that was estimated rather than read from a drawing.
 - **Controls** (the 🎮 button) switches between three styles, which work with touch and mouse:
   - **Tap to go** (default): tap or click a spot to glide there, and drag to look around.
@@ -73,3 +73,4 @@ This is an illustrative model, not an architectural drawing.
 
 - **0.9**: the baseline for all future changes, with the controls switch.
 - **0.10**: stilt parking bays, moving cars, amenity labels with a toggle, and tap to go as the default control.
+- **0.11**: labels ordered nearest first and kept from overlapping, floating on stems; tap a label to fly to it.
