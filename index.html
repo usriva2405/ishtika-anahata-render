@@ -148,7 +148,7 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border
 
 <div class="veil" id="intro">
   <div class="card">
-    <div class="eyebrow">Interactive project flyby · draft 0.11</div>
+    <div class="eyebrow">Interactive project flyby · draft 0.12</div>
     <h1>Anahata <em>Phase 2</em> in 3D</h1>
     <p>All five towers, the clubhouse and the grounds, built from the brochure floor plans and site plan and styled after the 1:100 sales model. Press <b>Walk</b> to stroll the grounds at eye level, and drag the time slider to see any hour of the day or night. Open <b>Balcony view</b> to pick any flat and see which amenities its balconies look onto and which are hidden. Switch on <b>Inferred parts</b> to see in orange what was estimated rather than read from a drawing. Cars come and go from the stilt parking, at walking pace inside the gate.</p>
     <div class="facts">
@@ -941,7 +941,7 @@ canvas.addEventListener('pointermove', (e) => {
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
   if (e.pointerId === hold.id) { hold.x = e.clientX; hold.y = e.clientY; return; }
   if (locked || ptrs.keys().next().value !== e.pointerId) return;
-  const k = e.pointerType === 'mouse' ? 0.0035 : 0.006; lookA.x -= dx * k; lookA.y -= dy * k;
+  const k = e.pointerType === 'mouse' ? 0.0035 : 0.006; const sg = ctl === 'pad' ? -1 : 1; lookA.x -= sg * dx * k; lookA.y -= sg * dy * k;   // pad mode: the view follows the finger (slide left = turn left), like steering in hold mode
 });
 const ptrEnd = (e) => {
   const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);

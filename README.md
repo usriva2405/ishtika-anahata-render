@@ -74,3 +74,4 @@ This is an illustrative model, not an architectural drawing.
 - **0.9**: the baseline for all future changes, with the controls switch.
 - **0.10**: stilt parking bays, moving cars, amenity labels with a toggle, and tap to go as the default control.
 - **0.11**: labels ordered nearest first and kept from overlapping, floating on stems; tap a label to fly to it.
+- **0.12**: on-screen pad mode, dragging now steers the view (slide left turns left), like hold mode.
