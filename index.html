@@ -167,7 +167,7 @@ body.look.chip .toast{top:calc(108px + 64px + env(safe-area-inset-top,0px))}
 
 <div class="veil" id="intro">
   <div class="card">
-    <div class="eyebrow">Interactive project flyby · draft 0.14</div>
+    <div class="eyebrow">Interactive project flyby · draft 0.15</div>
     <h1>Anahata <em>Phase 2</em> in 3D</h1>
     <p>All five towers, the clubhouse and the grounds, built from the brochure floor plans and site plan and styled after the 1:100 sales model. Press <b>Walk</b> to stroll the grounds at eye level, and drag the time slider to see any hour of the day or night. Open <b>Balcony view</b> to pick any flat and see which amenities its balconies look onto and which are hidden. Switch on <b>Inferred parts</b> to see in orange what was estimated rather than read from a drawing. Cars come and go from the stilt parking, at walking pace inside the gate.</p>
     <div class="facts">
@@ -982,6 +982,14 @@ function tapGo(x, y) {
   const hit = ray.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.object !== sky && h.object.visible && h.object.material && h.object.material.blending !== THREE.AdditiveBlending);
   let pt = hit && hit.point;
   if (!pt) { const r = ray.ray; if (r.direction.y > -0.01) return; pt = r.at(-r.origin.y / r.direction.y, new THREE.Vector3()); }
+  // tapped a flat's wall or balcony from nearby: step onto its nearest balcony, centred and looking out
+  if (!walking && hit && cam.pos.distanceTo(pt) < 90) {
+    const nu = nearestUnit(pt);
+    if (nu && nu.d < 1.2) {
+      const ring = ringOf(nu.t, nu.l).filter(e => e.u === nu.u), all = ring.length ? ring : ringOf(nu.t, nu.l);
+      if (all.length) { hopTo(all.reduce((b, e) => e.p.distanceTo(pt) < b.p.distanceTo(pt) ? e : b)); return; }
+    }
+  }
   let to;
   if (walking) { const d = new THREE.Vector3(pt.x - cam.pos.x, 0, pt.z - cam.pos.z), L = d.length(); if (L < 0.6) return; to = cam.pos.clone().addScaledVector(d, Math.max(0, L - 1.2) / L); to.y = EYE; }
   else { const L = cam.pos.distanceTo(pt); to = cam.pos.clone().lerp(pt, Math.max(0, L - Math.max(6, L * 0.25)) / L); to.y = Math.max(to.y, 2.5); }
