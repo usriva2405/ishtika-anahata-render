@@ -2,6 +2,8 @@
 
 An interactive 3D model of **Anahata Phase 2** by Ishtika, in Hoskote, Bengaluru. It runs in the browser from one self-contained `index.html` file: all five residential towers, the clubhouse, the grounds and the site lighting.
 
+**Live site:** https://usriva2405.github.io/ishtika-anahata-render/
+
 Open `index.html` in Chrome, Safari, Edge or Firefox on desktop or mobile. It needs an internet connection the first time, to load three.js from the jsDelivr CDN. Nothing else is downloaded: every building, tree and person is generated in code.
 
 ## What's in the model
@@ -10,6 +12,8 @@ Open `index.html` in Chrome, Safari, Edge or Firefox on desktop or mobile. It ne
 - **Clubhouse**, with the swimming pool under its double-height hall, as in the sales model.
 - **Site**: the perimeter cycling and jogging track, the football turf with a wire fence and floodlights, courts, an amphitheatre, a skating rink, a pets park, a camp fire area, the kids' play area, landscaping, the fire-tender lane, and the entrance gate and security cabin on the east road.
 - **Lighting**: 9 m road poles, 3.6 m posts along the tracks and walks, bollards, turf floodlights and lit stilt ceilings. These all light up in the evening and at night.
+- **Stilt parking**: perpendicular bays (2.5 × 5.0 m, three cars between columns) with painted lines and wheel stops under every tower face a car can reach, sized for hatchbacks, sedans and SUVs.
+- **Traffic**: a mix of hatchbacks, sedans and SUVs. Cars enter from the east road, drive to a free bay, park nose-in, and later reverse out and leave. Inside the gate they keep under 10 km/h, at about 8 km/h on the drive and 4 km/h while parking. On the road they go up to 40 km/h. They stop for anyone in their path, cross the jogging track only at one marked crossing, and wait at the gate for a gap in traffic. Walkers wait for moving cars.
 - **Life**: about 170 people walking the tracks, standing in groups and on balconies, plus lit windows at night.
 
 ## Features
@@ -19,11 +23,12 @@ Open `index.html` in Chrome, Safari, Edge or Firefox on desktop or mobile. It ne
 - **Time of day and season**: the real sun path for Hoskote in IST, from dawn to night.
 - **Speed slider**: separate speeds for flying and walking.
 - **Balcony view**: pick any flat to see which amenities its balconies can see and which are blocked by buildings. You can also stand on a balcony and look around.
+- **Labels**: names every amenity, plus the clubhouse, the gate, the fire-tender lane and the stilt parking. Labels hide when a building is in the way. Toggle them with the Labels button or the L key.
 - **Inferred parts**: highlights in orange everything that was estimated rather than read from a drawing.
 - **Controls** (the 🎮 button) switches between three styles, which work with touch and mouse:
+  - **Tap to go** (default): tap or click a spot to glide there, and drag to look around.
   - **Hold to move**: hold to go forward and slide to steer.
   - **On-screen pad**: a joystick for moving, with ▲ ▼ for up and down.
-  - **Tap to go**: tap or click a spot to glide there.
 
 ## Keyboard
 
@@ -39,6 +44,7 @@ Open `index.html` in Chrome, Safari, Edge or Firefox on desktop or mobile. It ne
 | V | Balcony view |
 | T | Time +1 hour |
 | P | Show or hide people |
+| L | Show or hide labels |
 | X | Inferred parts |
 | Esc | Menu |
 
@@ -52,6 +58,7 @@ Open `index.html` in Chrome, Safari, Edge or Firefox on desktop or mobile. It ne
 | Tower positions, amenities, tracks, clubhouse footprint | Site plan and its legend | About ±3 m |
 | Clubhouse heights, entrance gate, lighting layout | Estimated from the 1:100 sales model video and brochure renders | Estimated |
 | Floor height | Assumed | 3.0 m per floor, 3.3 m stilt |
+| Stilt parking layout, car routes | Assumed: standard 2.5 × 5.0 m bays between the stilt columns | Not from a drawing |
 | Windows, planting, equipment, column grid | Inferred | Not from a drawing |
 
 This is an illustrative model, not an architectural drawing.
@@ -64,4 +71,5 @@ This is an illustrative model, not an architectural drawing.
 
 ## Versions
 
-This repository starts from **draft 0.9**, the baseline for all future changes.
+- **0.9**: the baseline for all future changes, with the controls switch.
+- **0.10**: stilt parking bays, moving cars, amenity labels with a toggle, and tap to go as the default control.
