@@ -117,6 +117,9 @@ body.look .unitchip{top:calc(58px + env(safe-area-inset-top,0px))}
 body.chip .toast{top:calc(64px + 64px + env(safe-area-inset-top,0px))}
 body.look.chip .toast{top:calc(108px + 64px + env(safe-area-inset-top,0px))}
 @media (max-width:520px){.unitchip .sub{display:none}}
+#tags{position:fixed;inset:0;z-index:3;pointer-events:none}
+#fade{position:fixed;inset:0;z-index:4;background:#0b1013;opacity:0;pointer-events:none;transition:opacity .22s ease-out}
+#fade.on{opacity:1;transition:opacity .11s ease-in}
 .lookbar button{font:600 12.5px var(--display);color:#1b1206;background:var(--accent);border:0;border-radius:999px;padding:7px 14px;cursor:pointer}
 .joy{position:fixed;z-index:6;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(178px + env(safe-area-inset-bottom,0px));width:116px;height:116px;border-radius:50%;background:rgba(12,19,23,.45);border:1.5px solid rgba(242,179,92,.55);touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .joy .knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--accent);box-shadow:0 2px 12px rgba(0,0,0,.4);pointer-events:none}
@@ -151,6 +154,7 @@ body.look.chip .toast{top:calc(108px + 64px + env(safe-area-inset-top,0px))}
 <div class="joy" id="joy" hidden aria-label="Move"><div class="knob" id="knob"></div></div>
 <div class="updn" id="updn" hidden><button id="bUp" aria-label="Up">▲</button><button id="bDn" aria-label="Down">▼</button></div>
 <div class="lookbar" id="lookbar" hidden><span>👁 Looking around · drag to look</span><button id="lookFly">✈ Fly</button></div>
+<div id="fade"></div>
 <div class="unitchip" id="unitChip" hidden><span aria-live="polite"><b id="ucName"></b> <span class="sub" id="ucSub"></span></span><div class="row"><span class="grp"><span class="cap">Balcony</span><button id="ucL" title="Balcony to your left, same floor ([)">◀</button><button id="ucR" title="Balcony to your right, same floor (])">▶</button></span><span class="grp"><span class="cap">Floor</span><button id="ucDn" title="One floor down, same flat (PageDown)">▼</button><button id="ucUp" title="One floor up, same flat (PageUp)">▲</button></span><span class="grp"><span class="cap">Tower</span><button id="ucTP" title="Previous tower, same floor and facing ({)">‹</button><button id="ucTN" title="Next tower, same floor and facing (})">›</button></span></div></div>
 <div class="panel" id="vis" hidden>
   <h2>What can a flat see? <button id="visX" aria-label="Close">×</button></h2>
@@ -163,7 +167,7 @@ body.look.chip .toast{top:calc(108px + 64px + env(safe-area-inset-top,0px))}
 
 <div class="veil" id="intro">
   <div class="card">
-    <div class="eyebrow">Interactive project flyby · draft 0.13</div>
+    <div class="eyebrow">Interactive project flyby · draft 0.14</div>
     <h1>Anahata <em>Phase 2</em> in 3D</h1>
     <p>All five towers, the clubhouse and the grounds, built from the brochure floor plans and site plan and styled after the 1:100 sales model. Press <b>Walk</b> to stroll the grounds at eye level, and drag the time slider to see any hour of the day or night. Open <b>Balcony view</b> to pick any flat and see which amenities its balconies look onto and which are hidden. Switch on <b>Inferred parts</b> to see in orange what was estimated rather than read from a drawing. Cars come and go from the stilt parking, at walking pace inside the gate.</p>
     <div class="facts">
@@ -1035,7 +1039,7 @@ function nearestUnit(p) {
   return best;
 }
 function updateUnitChip() {
-  if (glide && glide.hop) return;   // hopping between balconies: the chip already shows where you are going
+  if (pend) return;   // mid-transition: the chip already shows where you are going
   const n = (started && !menuOpen && mode !== 'tour' && !glide) ? nearestUnit(cam.pos) : null;
   const lim = nearU ? 3.3 : 3.0;   // a little hysteresis so the chip does not flicker at the edge
   const show = !!n && n.d <= lim;
@@ -1053,10 +1057,14 @@ function updateUnitChip() {
 function floorStep(dir) {
   if (!nearU) { toast('Fly within 3 m of a flat to step floors'); return; }
   if (glide) { cam.pos.copy(glide.to.p); cam.yaw = glide.to.yaw; cam.pitch = glide.to.pitch; glide = null; }
-  const base = vstep ? vstep.y1 : cam.pos.y, l = nearU.l + dir;
+  const l = nearU.l + dir;
   if (l < 0 || l >= LEVELS) { toast(dir > 0 ? 'Already on the top floor' : 'Already on the ground floor'); return; }
   stopTour(); if (walking) setWalk(false);
-  vstep = { y0: cam.pos.y, y1: base + dir * FH, t: 0 }; cam.vel.set(0, 0, 0);
+  // land centred on the same balcony one floor up or down, looking out (like the balcony hops)
+  const c = currentStop(), here = hopFrom();
+  if (c) { const cur = c.ring[c.i], tgt = ringOf(nearU.t, l).reduce((b, e) => (Math.hypot(e.p.x - cur.p.x, e.p.z - cur.p.z) < Math.hypot(b.p.x - cur.p.x, b.p.z - cur.p.z) ? e : b)); hopTo(tgt); return; }
+  const from = pend || { p: cam.pos, yaw: cam.yaw, pitch: cam.pitch };
+  blinkTo(from.p.clone().setY(from.p.y + dir * FH), from.yaw, from.pitch);
   toast(`${flatName(nearU.t, l, nearU.u)} · ${l === 0 ? 'ground floor' : 'floor ' + l}`);
   if (visOn) { sel.t = nearU.t; sel.u = nearU.u; sel.l = l; fillSelects(); runVis(); }
   nearU = { ...nearU, l, key: null };   // refresh the chip at the new floor
@@ -1072,16 +1080,28 @@ function ringOf(tn, l) {
   for (const u of T.plan.units) { if (!u.b.some(b => b[5] === 'b')) continue; for (const e of flatEyes(tn, l, u.id)) out.push({ ...e, t: tn, u: u.id, l, brg: Math.atan2(e.p.x - c.x, -(e.p.z - c.z)) }); }
   return out.sort((a, b) => a.brg - b.brg);
 }
+// comfort transition: a quick fade to dark, move while dark, fade back in (no swooping or swinging camera)
+let pend = null, blinkT = 0;
+function blinkTo(p, yaw, pitch) {
+  pend = { p: p.clone(), yaw, pitch }; glide = null; vstep = null; cam.vel.set(0, 0, 0);
+  $('fade').classList.add('on'); clearTimeout(blinkT);
+  blinkT = setTimeout(() => {
+    cam.pos.copy(pend.p); cam.yaw = pend.yaw; cam.pitch = pend.pitch; lookA.x = lookA.y = lookB.x = lookB.y = 0; pend = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.remove('on')));
+  }, 130);
+}
 function hopTo(e) {
-  const keepLook = true;
-  goTo({ name: `${flatName(e.t, e.l, e.u)}, ${e.lab} balcony`, p: e.p.clone(), t: e.p.clone().addScaledVector(e.n, 60).setY(e.p.y - 12) });
-  if (glide) glide.hop = true;
-  if (keepLook) setLook(true);
+  stopTour(); if (walking) setWalk(false);
+  const d = e.n.clone().multiplyScalar(60).setY(-12), cur = pend ? pend.yaw : cam.yaw;
+  let yaw = Math.atan2(d.x, -d.z); while (yaw - cur > Math.PI) yaw -= 2 * Math.PI; while (yaw - cur < -Math.PI) yaw += 2 * Math.PI;
+  blinkTo(e.p, yaw, Math.atan2(d.y, Math.hypot(d.x, d.z)));
+  if (!lookOnly) setLook(true);
+  toast(`${flatName(e.t, e.l, e.u)}, ${e.lab} balcony`);
   nearU = { t: e.t, u: e.u, l: e.l, d: 0, key: e.t + e.l + '-' + e.u }; setChip(nearU);
   if ($('unitChip').hidden) { $('unitChip').hidden = false; document.body.classList.add('chip'); }
   if (visOn) { sel.t = e.t; sel.l = e.l; sel.u = e.u; fillSelects(); runVis(); }
 }
-const hopFrom = () => glide ? glide.to.p : cam.pos;
+const hopFrom = () => pend ? pend.p : glide ? glide.to.p : cam.pos;
 function currentStop() {
   if (!nearU) return null;
   const ring = ringOf(nearU.t, nearU.l), here = hopFrom(); if (!ring.length) return null;
@@ -1795,7 +1815,7 @@ window.__carsim = (secs) => { const st = { minPC: 99, minCC: 99, vIn: 0, vRoad: 
   st.states = CARS.list.filter(c => c.mode === 'proj').map(c => c.state + ':' + c.li + ':' + c.v.toFixed(1) + '@' + c.x.toFixed(1) + ',' + c.z.toFixed(1) + (c.state === 'in' ? ' conf=' + routeConflict(c, c.legs, c.li + 1) : '') + ' bl=' + (c.legs && c.legs[c.li] ? (b => b === 'p' ? 'p' : b ? (b.mode + ':' + b.state + '@' + b.x.toFixed(1) + ',' + b.z.toFixed(1)) : '-')(blockedAhead(c, c.legs[c.li].rev ? c.h + Math.PI : c.h)) : '') + ' rem=' + (c.legs && c.legs[c.li] ? (c.legs[c.li].len - c.s).toFixed(1) : '')).join(' | '); return st; };
 window.__aim = (p, t) => { if (walking) setWalk(false); aimAt(new THREE.Vector3(...p), new THREE.Vector3(...t)); glide = null; stopTour(); };
 window.__baysOf = (tn) => PARK.bays.filter(b => b.tower === tn).slice(0, 3).map(b => [b.f.x, b.f.z, b.n.x, b.n.z].map(v => +v.toFixed(1)));
-window.__vstep = () => !!vstep;
+window.__vstep = () => !!vstep || !!pend;
 window.__ff = (s) => { for (let t = 0; t < s; t += 0.05) step(0.05); updateUnitChip(); return window.__cam(); };
 window.__cam = () => ({ x: +cam.pos.x.toFixed(2), y: +cam.pos.y.toFixed(2), z: +cam.pos.z.toFixed(2), yaw: +cam.yaw.toFixed(3), look: lookOnly });
 window.__info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries });
