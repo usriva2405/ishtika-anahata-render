@@ -100,6 +100,12 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border
 #tDay option{background:#121a1e}
 .lookbar{position:fixed;z-index:7;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px;background:rgba(12,19,23,.88);border:1px solid var(--accent);border-radius:999px;padding:6px 6px 6px 14px;font:500 12.5px var(--display);color:var(--fg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}
 .lookbar button{font:600 12.5px var(--display);color:#1b1206;background:var(--accent);border:0;border-radius:999px;padding:7px 14px;cursor:pointer}
+.joy{position:fixed;z-index:6;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(178px + env(safe-area-inset-bottom,0px));width:116px;height:116px;border-radius:50%;background:rgba(12,19,23,.45);border:1.5px solid rgba(242,179,92,.55);touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.joy .knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--accent);box-shadow:0 2px 12px rgba(0,0,0,.4);pointer-events:none}
+.joy::after{content:"MOVE";position:absolute;left:0;right:0;bottom:-18px;text-align:center;font:600 9.5px var(--mono);letter-spacing:.14em;color:var(--dim)}
+.updn{position:fixed;z-index:6;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(182px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.updn button{width:50px;height:50px;border-radius:50%;font-size:17px;color:var(--fg);background:rgba(12,19,23,.6);border:1.5px solid rgba(242,179,92,.55);touch-action:none;-webkit-user-select:none;user-select:none}
+.updn button.on{background:var(--accent);color:#1b1206}
 .card ul{margin:8px 0 0;padding-left:18px;color:var(--dim);font-size:13px;line-height:1.55}
 </style>
 
@@ -108,7 +114,7 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border
 <div class="hud tl"><div class="brand">Anahata · Phase 2<small>Ishtika, Hoskote</small></div></div>
 <div class="hud tr"><div class="readout" id="readout"></div></div>
 <div class="hud bl keys" id="keys">
-  <kbd>Drag</kbd> or click to look &nbsp; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>E</kbd><kbd>Q</kbd> up/down &nbsp; <kbd>Shift</kbd> faster<br>
+  <kbd>Drag</kbd> look (🎮 switches controls) &nbsp; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>E</kbd><kbd>Q</kbd> up/down &nbsp; <kbd>Shift</kbd> faster<br>
   <kbd>1</kbd>–<kbd>9</kbd> viewpoints &nbsp; <kbd>V</kbd> balcony view &nbsp; <kbd>F</kbd> auto flyby &nbsp; <kbd>T</kbd> +1 hour &nbsp; <kbd>G</kbd> walk &nbsp; <kbd>P</kbd> people &nbsp; <kbd>X</kbd> inferred parts &nbsp; <kbd>Esc</kbd> menu
 </div>
 <div class="hud br"><div class="timebar"><span class="sunico" aria-hidden="true">➤</span><input type="range" id="spSl" class="spd" min="0" max="1000" step="1" value="470" aria-label="Movement speed"><span id="spLbl">16 m/s</span></div><div class="timebar"><span class="sunico" aria-hidden="true">☀</span><input type="range" id="tSl" min="0" max="1435" step="5" value="1035" aria-label="Time of day"><span id="tLbl">5:15 PM</span><select id="tDay" aria-label="Season"><option value="355">Dec</option><option value="80">Mar</option><option value="172">Jun</option><option value="266">Sep</option><option value="333" selected>Today</option></select></div><div class="bar">
@@ -116,12 +122,15 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border
   <button id="bWalk" aria-pressed="false">Walk</button>
   <button id="bVis" aria-pressed="false">Balcony view</button>
   <button id="bGuess" aria-pressed="false">Inferred parts</button>
+  <button id="bCtl" title="Switch touch and mouse controls">🎮 Controls</button>
   <button id="bMenu">Views</button>
 </div></div>
 
 <div class="pin" id="pin" hidden><span></span><i></i></div>
 <div id="tags"></div>
 <div class="toast" id="toast"></div>
+<div class="joy" id="joy" hidden aria-label="Move"><div class="knob" id="knob"></div></div>
+<div class="updn" id="updn" hidden><button id="bUp" aria-label="Up">▲</button><button id="bDn" aria-label="Down">▼</button></div>
 <div class="lookbar" id="lookbar" hidden><span>👁 Looking around · drag to look</span><button id="lookFly">✈ Fly</button></div>
 <div class="panel" id="vis" hidden>
   <h2>What can a flat see? <button id="visX" aria-label="Close">×</button></h2>
@@ -134,7 +143,7 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border
 
 <div class="veil" id="intro">
   <div class="card">
-    <div class="eyebrow">Interactive project flyby · draft 0.8</div>
+    <div class="eyebrow">Interactive project flyby · draft 0.9</div>
     <h1>Anahata <em>Phase 2</em> in 3D</h1>
     <p>All five towers, the clubhouse and the grounds, built from the brochure floor plans and site plan and styled after the 1:100 sales model. Press <b>Walk</b> to stroll the grounds at eye level, and drag the time slider to see any hour of the day or night. Open <b>Balcony view</b> to pick any flat and see which amenities its balconies look onto and which are hidden. Switch on <b>Inferred parts</b> to see in orange what was estimated rather than read from a drawing.</p>
     <div class="facts">
@@ -155,7 +164,7 @@ kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border
     <div id="views"></div>
     <div class="keys" style="display:block">
       <kbd>Drag</kbd> look (double-click to lock the mouse) · <kbd>W A S D</kbd> move · <kbd>E</kbd>/<kbd>Q</kbd> up/down · <kbd>Shift</kbd> faster · scroll to glide<br>
-      Touch: hold one finger to fly forward and slide to steer; add a second finger to go faster.
+      The 🎮 button switches controls (works with touch and mouse): <b>Hold to move</b> (hold to go forward, slide to steer, two fingers go faster), <b>On-screen pad</b> (MOVE pad and ▲ ▼, drag elsewhere to look), or <b>Tap to go</b> (tap or click a spot to glide there, drag to look). Set the speed with the speed slider.
     </div>
     <p><b>Where the shapes come from</b></p>
     <ul>
@@ -852,19 +861,19 @@ function step(dt) {
     cam.yaw = glide.from.yaw + (glide.to.yaw - glide.from.yaw) * e; cam.pitch = glide.from.pitch + (glide.to.pitch - glide.from.pitch) * e;
     if (t >= 1) glide = null; return;
   }
-  if (touchId >= 0 && !lookOnly) {
+  if (hold.id !== null && !lookOnly) {
     const s = 4 / Math.min(innerWidth, innerHeight);
-    lookA.x += THREE.MathUtils.clamp((tx - t0x) * s, -1, 1) * 1.4 * dt; lookA.y += THREE.MathUtils.clamp((ty - t0y) * s, -1, 1) * 0.9 * dt;
+    lookA.x += THREE.MathUtils.clamp((hold.x - hold.x0) * s, -1, 1) * 1.4 * dt; lookA.y += THREE.MathUtils.clamp((hold.y - hold.y0) * s, -1, 1) * 0.9 * dt;
   }
   // two cascaded low-pass stages: input -> A -> B -> camera
   const kq = 1 - Math.exp(-dt * 28);
   const ax = lookA.x * kq, ay = lookA.y * kq; lookA.x -= ax; lookA.y -= ay; lookB.x += ax; lookB.y += ay;
   const bx = lookB.x * kq, by = lookB.y * kq; lookB.x -= bx; lookB.y -= by;
   cam.yaw += bx; cam.pitch = THREE.MathUtils.clamp(cam.pitch - by, -1.5, 1.5);
-  const fast = keys.ShiftLeft || keys.ShiftRight || touchN > 1, sp = spdVal() * (fast ? 3 : 1);
-  const mf = lookOnly ? 0 : touchId >= 0 ? 0.7 : (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-  const mr = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  const mu = (keys.KeyE || keys.Space ? 1 : 0) - (keys.KeyQ || keys.KeyC ? 1 : 0);
+  const fast = keys.ShiftLeft || keys.ShiftRight || (hold.id !== null && ptrs.size > 1), sp = spdVal() * (fast ? 3 : 1);
+  const mf = lookOnly ? 0 : THREE.MathUtils.clamp((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y + (hold.id !== null ? 0.7 : 0), -1, 1);
+  const mr = THREE.MathUtils.clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, -1, 1);
+  const mu = (keys.KeyE || keys.Space ? 1 : 0) - (keys.KeyQ || keys.KeyC ? 1 : 0) + touchUD;
   const cp = Math.cos(cam.pitch), sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
   if (walking) fwd.set(sy, 0, -cy); else fwd.set(sy * cp, Math.sin(cam.pitch), -cy * cp); right.set(cy, 0, sy);
   if (lookOnly) { cam.vel.set(0, 0, 0); return; }
@@ -899,35 +908,94 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-canvas.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.style.cursor = 'grabbing'; });
-addEventListener('mouseup', () => { dragging = false; canvas.style.cursor = ''; });
-canvas.addEventListener('dblclick', () => { try { const p = canvas.requestPointerLock?.(); if (p?.catch) p.catch(() => {}); } catch (e) {} });
+canvas.addEventListener('dblclick', () => { if (ctl === 'tap') return; try { const p = canvas.requestPointerLock?.(); if (p?.catch) p.catch(() => {}); } catch (e) {} });
 addEventListener('mousemove', (e) => {
   if (menuOpen) return;
   if (locked) { lookA.x += e.movementX * 0.0022; lookA.y += e.movementY * 0.0022; takeOver(); }
-  else if (dragging) { lookA.x -= (e.clientX - lastX) * 0.0035; lookA.y -= (e.clientY - lastY) * 0.0035; lastX = e.clientX; lastY = e.clientY; takeOver(); }
 });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; document.body.classList.toggle('locked', locked); });
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (lookOnly) return; takeOver(); wheelV = THREE.MathUtils.clamp(wheelV - e.deltaY * 0.15, -120, 120); }, { passive: false });
-const touch = (e) => {
-  e.preventDefault(); if (menuOpen) return; touchN = e.touches.length; let f = null;
-  for (const t of e.touches) if (t.identifier === touchId) f = t;
-  if (!f) { touchId = -1; if (touchN) { f = e.touches[0]; touchId = f.identifier; t0x = tx = f.clientX; t0y = ty = f.clientY; takeOver(); } }
-  else { if (lookOnly) { lookA.x -= (f.clientX - tx) * 0.006; lookA.y -= (f.clientY - ty) * 0.006; } tx = f.clientX; ty = f.clientY; }
+// pointer input (touch and mouse alike). Three control schemes, switched with the 🎮 button:
+//  hold: hold to move forward, slide to steer, two fingers faster · pad: on-screen joystick + ▲▼, drag to look · tap: tap a spot to glide there, drag to look
+const joy = { x: 0, y: 0, id: null };
+let touchUD = 0;
+const ptrs = new Map(), hold = { id: null, x: 0, y: 0, x0: 0, y0: 0 };
+canvas.addEventListener('pointerdown', (e) => {
+  if (menuOpen || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, t0: performance.now(), moved: 0 });
+  canvas.style.cursor = 'grabbing'; takeOver();
+  if (ptrs.size === 1 && ctl === 'hold' && !lookOnly) Object.assign(hold, { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+});
+canvas.addEventListener('pointermove', (e) => {
+  const p = ptrs.get(e.pointerId); if (!p || menuOpen) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
+  if (e.pointerId === hold.id) { hold.x = e.clientX; hold.y = e.clientY; return; }
+  if (locked || ptrs.keys().next().value !== e.pointerId) return;
+  const k = e.pointerType === 'mouse' ? 0.0035 : 0.006; lookA.x -= dx * k; lookA.y -= dy * k;
+});
+const ptrEnd = (e) => {
+  const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);
+  if (e.pointerId === hold.id) hold.id = null;
+  if (!ptrs.size) canvas.style.cursor = '';
+  if (e.type === 'pointerup' && ctl === 'tap' && !lookOnly && !locked && p.moved < 12 && performance.now() - p.t0 < 500) tapGo(e.clientX, e.clientY);
 };
-for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) canvas.addEventListener(n, touch, { passive: false });
+canvas.addEventListener('pointerup', ptrEnd); canvas.addEventListener('pointercancel', ptrEnd);
+for (const n of ['touchstart', 'touchmove']) canvas.addEventListener(n, (e) => e.preventDefault(), { passive: false });
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function tapGo(x, y) {
+  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); ray.far = 2000;
+  const hit = ray.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.object !== sky && h.object.visible && h.object.material && h.object.material.blending !== THREE.AdditiveBlending);
+  let pt = hit && hit.point;
+  if (!pt) { const r = ray.ray; if (r.direction.y > -0.01) return; pt = r.at(-r.origin.y / r.direction.y, new THREE.Vector3()); }
+  let to;
+  if (walking) { const d = new THREE.Vector3(pt.x - cam.pos.x, 0, pt.z - cam.pos.z), L = d.length(); if (L < 0.6) return; to = cam.pos.clone().addScaledVector(d, Math.max(0, L - 1.2) / L); to.y = EYE; }
+  else { const L = cam.pos.distanceTo(pt); to = cam.pos.clone().lerp(pt, Math.max(0, L - Math.max(6, L * 0.25)) / L); to.y = Math.max(to.y, 2.5); }
+  const dist = cam.pos.distanceTo(to); if (dist < 0.3) return;
+  glide = { from: { p: cam.pos.clone(), yaw: cam.yaw, pitch: cam.pitch }, to: { p: to, yaw: cam.yaw, pitch: cam.pitch }, t: 0, dur: THREE.MathUtils.clamp(dist / (spdVal() * 3), 0.8, 4), lift: 0 };
+  cam.vel.set(0, 0, 0);
+}
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const CTL = {
+  hold: ['Hold to move', isTouch ? 'Hold a finger to move forward, slide to steer · two fingers go faster' : 'Hold the mouse button to move forward, slide to steer'],
+  pad: ['On-screen pad', 'MOVE pad to move, ▲ ▼ up and down · drag anywhere to look'],
+  tap: ['Tap to go', (isTouch ? 'Tap' : 'Click') + ' a spot to glide there · drag to look'],
+};
+let ctl = (() => { try { const v = localStorage.getItem('anahata-ctl'); if (CTL[v]) return v; } catch (e) {} return isTouch ? 'hold' : 'tap'; })();
+function showTouchUI() { if (!started) return; $('joy').hidden = ctl !== 'pad' || lookOnly; $('updn').hidden = ctl !== 'pad' || lookOnly || walking; }
+function setCtl(c, say) {
+  ctl = c; try { localStorage.setItem('anahata-ctl', c); } catch (e) {}
+  $('bCtl').textContent = '🎮 ' + CTL[c][0]; hold.id = null; joy.x = joy.y = 0; touchUD = 0; showTouchUI();
+  if (say) toast(CTL[c][1]);
+}
+$('bCtl').onclick = () => setCtl(ctl === 'hold' ? 'pad' : ctl === 'pad' ? 'tap' : 'hold', true);
+setCtl(ctl);
+{
+  const J = $('joy'), K = $('knob');
+  const upd = (e) => { const r = J.getBoundingClientRect(), R = r.width / 2; let dx = e.clientX - r.left - R, dy = e.clientY - r.top - R; const d = Math.hypot(dx, dy), m = R * 0.75; if (d > m) { dx *= m / d; dy *= m / d; } joy.x = dx / m; joy.y = dy / m; K.style.transform = `translate(${dx}px,${dy}px)`; };
+  J.addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; try { J.setPointerCapture(e.pointerId); } catch (err) {} takeOver(); upd(e); });
+  J.addEventListener('pointermove', e => { if (e.pointerId === joy.id) upd(e); });
+  const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; K.style.transform = ''; };
+  J.addEventListener('pointerup', end); J.addEventListener('pointercancel', end);
+  for (const [id, v] of [['bUp', 1], ['bDn', -1]]) {
+    const B = $(id);
+    B.addEventListener('pointerdown', e => { e.preventDefault(); try { B.setPointerCapture(e.pointerId); } catch (err) {} touchUD = v; B.classList.add('on'); takeOver(); });
+    const off = () => { touchUD = 0; B.classList.remove('on'); };
+    B.addEventListener('pointerup', off); B.addEventListener('pointercancel', off); B.addEventListener('lostpointercapture', off);
+  }
+}
 
 // ---------- UI
 function openMenu() { if (!started) return; menuOpen = true; $('menu').hidden = false; if (locked) document.exitPointerLock(); }
 function closeMenu() { menuOpen = false; $('menu').hidden = true; }
 function insideAny(x, z) { return colliders.some(c => EYE > c[1] && EYE < c[4] && x > c[0] && x < c[3] && z > c[2] && z < c[5]); }
 function setLook(on) {
-  lookOnly = on; $('lookbar').hidden = !on; cam.vel.set(0, 0, 0); wheelV = 0;
+  lookOnly = on; $('lookbar').hidden = !on; cam.vel.set(0, 0, 0); wheelV = 0; showTouchUI();
   if (on && innerWidth < 640 && visOn) toggleVis(false);   // free the small screen for looking
 }
 function setWalk(on) {
   if (lookOnly) setLook(false);
-  walking = on; showSpd(); $('bWalk').setAttribute('aria-pressed', on); $('bWalk').textContent = on ? '■ Stop walking' : 'Walk';
+  walking = on; showSpd(); showTouchUI(); $('bWalk').setAttribute('aria-pressed', on); $('bWalk').textContent = on ? '■ Stop walking' : 'Walk';
   if (on) {
     stopTour(); glide = null; cam.vel.set(0, 0, 0);
     const p = cam.pos, inSite = p.x > -160 && p.x < 100 && p.z > -50 && p.z < 70;
@@ -953,7 +1021,7 @@ $('bGuess').onclick = toggleGuess; $('tSl').oninput = e => applyClock(+e.target.
 $('lookFly').onclick = () => { setLook(false); toast('Flying again · hold to move'); };
 $('bWalk').onclick = () => setWalk(!walking); $('spSl').oninput = e => { SPD[walking ? 'walk' : 'fly'] = +e.target.value / 1000; showSpd(); };
 $('bMenu').onclick = openMenu; $('resume').onclick = closeMenu; $('menuX').onclick = closeMenu; $('menu').addEventListener('click', e => { if (e.target.id === 'menu') closeMenu(); });
-$('go').onclick = () => { $('intro').hidden = true; menuOpen = false; started = true; startTour(); };
+$('go').onclick = () => { $('intro').hidden = true; menuOpen = false; started = true; startTour(); showTouchUI(); setTimeout(() => toast('Controls: ' + CTL[ctl][1] + ' · 🎮 to switch'), 3000); };
 let toastT = 0; function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
 const pin = $('pin'), v3 = new THREE.Vector3(); let nameTags = [];
 function project(p, el) {
