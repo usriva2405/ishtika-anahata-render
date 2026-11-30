@@ -75,3 +75,4 @@ This is an illustrative model, not an architectural drawing.
 - **0.10**: stilt parking bays, moving cars, amenity labels with a toggle, and tap to go as the default control.
 - **0.11**: labels ordered nearest first and kept from overlapping, floating on stems; tap a label to fly to it.
 - **0.12**: on-screen pad mode, dragging now steers the view (slide left turns left), like hold mode.
+- **0.13**: a flat tag shows which flat you are next to (within 3 m), with buttons to step a floor up or down in the same flat, hop to the next balcony left or right round the tower, and jump to another tower on the same floor and facing.
